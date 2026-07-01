@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Orden Lógico WHS</title>
+<style>
+  :root{
+    --blue:#1F4E79; --blue2:#2E6BB0; --orange:#C55A11; --green:#2E7D32;
+    --purple:#6A3D9A; --bg1:#EAF2FB; --bg2:#F4F9FF; --card:#fff; --red:#C0392B;
+    --yellow:#FFF2CC; --lpurple:#EADCF5;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',Arial,sans-serif;}
+  body{min-height:100vh;background:linear-gradient(160deg,var(--bg2),var(--bg1));
+    display:flex;align-items:center;justify-content:center;padding:16px;color:#222;}
+  .app{width:100%;max-width:680px;background:var(--card);border-radius:22px;
+    box-shadow:0 12px 40px rgba(31,78,121,.18);overflow:hidden;}
+  header{background:linear-gradient(135deg,var(--blue2),var(--blue));color:#fff;
+    padding:20px 24px;text-align:center;}
+  header h1{font-size:1.5rem;letter-spacing:.5px;}
+  header p{opacity:.9;font-size:.88rem;margin-top:4px;}
+  .tabs{display:flex;background:var(--bg1);}
+  .tab{flex:1;padding:14px 6px;text-align:center;cursor:pointer;font-weight:bold;
+    font-size:.95rem;color:#667;border-bottom:3px solid transparent;transition:.15s;}
+  .tab.active{color:var(--blue);background:#fff;border-bottom-color:var(--orange);}
+  .tab:hover{color:var(--blue);}
+  .body{padding:24px;min-height:360px;}
+  h2.sec{color:var(--blue);font-size:1.2rem;margin-bottom:12px;}
+  p.lead{color:#555;line-height:1.5;margin-bottom:14px;}
+  .learn{display:flex;flex-direction:column;gap:14px;}
+  .lcard{border-radius:14px;padding:16px 18px;line-height:1.5;}
+  .lcard h3{margin-bottom:8px;font-size:1.05rem;}
+  .lcard.blue{background:#D5E8F0;border-left:6px solid var(--blue);}
+  .lcard.blue h3{color:var(--blue);}
+  .lcard.purple{background:var(--lpurple);border-left:6px solid var(--purple);}
+  .lcard.purple h3{color:var(--purple);}
+  .lcard.tip{background:var(--yellow);border-left:6px solid #BF9000;}
+  .lcard.tip h3{color:#7F6000;}
+  .ex{background:#fff;border-radius:10px;padding:10px 12px;margin-top:8px;
+    font-size:.95rem;font-family:Consolas,monospace;color:#333;}
+  .mgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:6px;}
+  .mcard{aspect-ratio:3/4;border-radius:12px;background:linear-gradient(135deg,var(--blue2),var(--blue));
+    color:#fff;display:flex;align-items:center;justify-content:center;text-align:center;
+    font-size:.82rem;font-weight:bold;cursor:pointer;padding:6px;transition:.25s;user-select:none;line-height:1.25;}
+  .mcard.down{background:#fff;color:#222;border:2px solid var(--blue2);box-shadow:0 4px 10px rgba(31,78,121,.12);}
+  .mcard.matched{background:#E2EFDA;color:var(--green);border:2px solid var(--green);cursor:default;}
+  .mcard .hidden-face{visibility:hidden;}
+  .mstat{display:flex;justify-content:space-between;margin-bottom:12px;font-weight:bold;color:var(--blue);}
+  .hud{display:flex;justify-content:space-between;gap:8px;margin-bottom:16px;flex-wrap:wrap;}
+  .chip{flex:1;min-width:80px;background:var(--bg1);border-radius:12px;padding:9px;text-align:center;}
+  .chip b{display:block;font-size:1.2rem;color:var(--blue);}
+  .chip span{font-size:.68rem;text-transform:uppercase;letter-spacing:.5px;color:#666;}
+  .bar{height:8px;background:#e3ecf6;border-radius:6px;overflow:hidden;margin-bottom:16px;}
+  .bar>i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--orange),var(--green));transition:width .4s;}
+  .qbox{background:var(--yellow);border-left:6px solid var(--orange);border-radius:12px;
+    padding:16px;font-size:1.06rem;line-height:1.45;margin-bottom:16px;}
+  .opts{display:grid;gap:11px;}
+  .opt{border:2px solid #d4e0ee;background:#fff;border-radius:14px;padding:14px 16px;
+    font-size:1.02rem;text-align:left;cursor:pointer;transition:.15s;color:#222;}
+  .opt:hover{border-color:var(--blue2);transform:translateY(-2px);box-shadow:0 6px 14px rgba(31,78,121,.12);}
+  .opt.correct{border-color:var(--green);background:#E2EFDA;font-weight:bold;}
+  .opt.wrong{border-color:var(--red);background:#FDEDED;}
+  .opt:disabled{cursor:default;}
+  .feedback{margin-top:14px;padding:13px 15px;border-radius:12px;font-size:.95rem;display:none;line-height:1.4;}
+  .feedback.show{display:block;}
+  .feedback.ok{background:#E2EFDA;border-left:5px solid var(--green);color:#1e5e22;}
+  .feedback.no{background:#FDEDED;border-left:5px solid var(--red);color:#922;}
+  .btn{display:block;width:100%;margin-top:16px;border:none;border-radius:14px;
+    background:linear-gradient(135deg,var(--blue2),var(--blue));color:#fff;padding:14px;
+    font-size:1.03rem;font-weight:bold;cursor:pointer;transition:.15s;}
+  .btn:hover{filter:brightness(1.08);}
+  .btn.grey{background:linear-gradient(135deg,#888,#555);}
+  .btn.hidden{display:none;}
+  .center{text-align:center;padding:10px 4px;}
+  .center .big{font-size:2.8rem;margin:6px 0;}
+  .center h2{color:var(--blue);margin-bottom:8px;}
+  .center p{color:#555;margin-bottom:6px;line-height:1.5;}
+  .hearts{letter-spacing:2px;}
+  .scoreline{font-size:2.1rem;font-weight:bold;color:var(--orange);margin:10px 0;}
+  .medal{font-size:1.05rem;font-weight:bold;padding:8px 14px;border-radius:30px;display:inline-block;margin:8px 0;color:#fff;}
+  footer{text-align:center;font-size:.72rem;color:#88a;padding:12px;font-style:italic;}
+  @media(max-width:420px){.mgrid{grid-template-columns:repeat(3,1fr);} .tab{font-size:.82rem;}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>🧩 Orden Lógico WHS</h1>
+    <p>Orden de información · 6.° Primaria</p>
+  </header>
+  <div class="tabs">
+    <div class="tab active" data-t="aprende" onclick="switchTab('aprende')">📘 Aprende</div>
+    <div class="tab" data-t="memoria" onclick="switchTab('memoria')">🧠 Memoria</div>
+    <div class="tab" data-t="quiz" onclick="switchTab('quiz')">🎯 Quiz</div>
+  </div>
+  <div class="body" id="body"></div>
+  <footer>"Hoy pequeños emprendedores, mañana grandes líderes" — Prof. Enzo Antara</footer>
+</div>
+
+<script>
+const body=document.getElementById('body');
+let current='aprende';
+function switchTab(t){
+  current=t;
+  document.querySelectorAll('.tab').forEach(el=>el.classList.toggle('active',el.dataset.t===t));
+  if(t==='aprende') renderAprende();
+  else if(t==='memoria') startMemoria();
+  else startQuizIntro();
+}
+
+/* ===== APRENDE ===== */
+function renderAprende(){
+  body.innerHTML=`
+    <h2 class="sec">📘 Aprende: cómo ordenar información</h2>
+    <div class="learn">
+      <div class="lcard blue">
+        <h3>1) Ordenamiento LINEAL</h3>
+        Cuando comparamos por estatura, edad o velocidad, ordenamos en una FILA.
+        Usa la técnica de la <b>escalera</b>: arriba el mayor, abajo el menor.
+        Convierte cada frase en una flecha.
+        <div class="ex">“Roberto es más alto que Julián” → Roberto → Julián<br>
+        “Edú es más alto que Roberto” → Edú → Roberto<br>
+        <b>Resultado:</b> Edú &gt; Roberto &gt; Julián</div>
+      </div>
+      <div class="lcard purple">
+        <h3>2) Ordenamiento CIRCULAR</h3>
+        Cuando las personas se sientan alrededor de una MESA, dibuja un círculo.
+        <b>“Frente a”</b> = el asiento directamente opuesto.
+        Para la izquierda y la derecha, imagina a la persona <b>sentada mirando al centro</b>.
+        <div class="ex">Empieza siempre por el dato más firme (el “frente a”),<br>
+        y después acomoda a los demás.</div>
+      </div>
+      <div class="lcard tip">
+        <h3>💡 Consejos de oro</h3>
+        • No te quedes con dos pistas: encaja TODAS.<br>
+        • “Tan rápido como” significa <b>igualdad</b> (mismo lugar).<br>
+        • En la mesa, la izquierda es la de quien está sentado, no la tuya.<br>
+        • Siempre revisa que tu esquema cumpla cada pista.
+      </div>
+    </div>
+    <button class="btn" onclick="switchTab('memoria')">Siguiente: juego de Memoria ▶</button>`;
+}
+
+/* ===== MEMORIA ===== */
+const PAIRS=[
+  ["Frente a","Asiento opuesto en la mesa"],
+  ["Escalera","Técnica del orden lineal"],
+  ["Mayor","Va arriba en la escalera"],
+  ["Menor","Va abajo en la escalera"],
+  ["Mirar al centro","Así se ve izquierda y derecha"],
+  ["Tan rápido como","Significa igualdad"],
+];
+let mCards=[],mDown=[],mMatched=0,mMoves=0,mLock=false;
+function startMemoria(){
+  mMatched=0;mMoves=0;mDown=[];mLock=false;
+  let arr=[];
+  PAIRS.forEach((p,i)=>{arr.push({id:i,txt:p[0]});arr.push({id:i,txt:p[1]});});
+  for(let i=arr.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]];}
+  mCards=arr;renderMemoria();
+}
+function renderMemoria(){
+  body.innerHTML=`
+    <h2 class="sec">🧠 Memoria: une los conceptos</h2>
+    <p class="lead">Toca dos cartas y encuentra las parejas concepto → significado.</p>
+    <div class="mstat"><span>Movimientos: <span id="mv">${mMoves}</span></span>
+      <span>Parejas: <span id="mt">${mMatched}</span>/${PAIRS.length}</span></div>
+    <div class="mgrid" id="mgrid"></div>
+    <div id="mwin"></div>`;
+  const g=document.getElementById('mgrid');
+  mCards.forEach((c,i)=>{
+    const d=document.createElement('div');
+    d.className='mcard';d.dataset.i=i;
+    d.innerHTML=`<span class="hidden-face">${c.txt}</span>`;
+    d.onclick=()=>flip(i,d);
+    g.appendChild(d);
+  });
+}
+function flip(i,el){
+  if(mLock||el.classList.contains('matched')||el.classList.contains('down'))return;
+  el.classList.add('down');el.querySelector('.hidden-face').style.visibility='visible';
+  mDown.push({i,el});
+  if(mDown.length===2){
+    mMoves++;document.getElementById('mv').textContent=mMoves;mLock=true;
+    const a=mDown[0],b=mDown[1];
+    if(mCards[a.i].id===mCards[b.i].id){
+      setTimeout(()=>{a.el.classList.add('matched');b.el.classList.add('matched');
+        mMatched++;document.getElementById('mt').textContent=mMatched;
+        mDown=[];mLock=false;
+        if(mMatched===PAIRS.length) memWin();},450);
+    }else{
+      setTimeout(()=>{[a,b].forEach(x=>{x.el.classList.remove('down');
+        x.el.querySelector('.hidden-face').style.visibility='hidden';});
+        mDown=[];mLock=false;},750);
+    }
+  }
+}
+function memWin(){
+  document.getElementById('mwin').innerHTML=`
+    <div class="center" style="margin-top:14px">
+      <div class="big">🎉</div>
+      <h2>¡Todas las parejas!</h2>
+      <p>Lo lograste en <b>${mMoves}</b> movimientos.</p>
+      <button class="btn" onclick="startMemoria()">🔄 Jugar de nuevo</button>
+      <button class="btn" onclick="switchTab('quiz')">Ir al Quiz ▶</button>
+    </div>`;
+}
+
+/* ===== QUIZ ===== */
+const BANK=[
+  {q:"Roberto es más alto que Julián y Edú es más alto que Roberto. ¿Quién es el de mayor estatura?",
+   opts:["Edú","Roberto","Julián","No se puede saber"],a:0,
+   exp:"Edú > Roberto > Julián. El más alto es Edú."},
+  {q:"Jordan es más veloz que Paolo, Renato es más lento que Paolo, Fabrizio más lento que Renato, Augusto = Fabrizio. ¿Quién es el más rápido?",
+   opts:["Jordan","Paolo","Renato","Augusto"],a:0,
+   exp:"Jordan > Paolo > Renato > Fabrizio = Augusto. El más rápido es Jordan."},
+  {q:"Pancho > Lucho, Anacleto < Antonio, Zoila < Anacleto, Lucho > Antonio. ¿Quién es el menor de todos?",
+   opts:["Zoila","Anacleto","Antonio","Lucho"],a:0,
+   exp:"Pancho > Lucho > Antonio > Anacleto > Zoila. La menor es Zoila."},
+  {q:"Mesa de 4: frente a Raúl está Roberto; Pedro NO está a la izquierda de Roberto. ¿Quién está a la izquierda de Juan?",
+   opts:["Raúl","Pedro","Roberto","Nadie"],a:0,
+   exp:"Pedro va a la derecha de Roberto y Juan a la izquierda; a la izquierda de Juan queda Raúl."},
+  {q:"En “Augusto es tan rápido como Fabrizio”, ¿qué significa “tan rápido como”?",
+   opts:["Tienen la misma velocidad","Augusto es más rápido","Augusto es más lento","No se comparan"],a:0,
+   exp:"“Tan rápido como” indica igualdad: van a la misma velocidad."},
+  {q:"En una mesa circular, ¿qué significa que dos personas estén “frente a frente”?",
+   opts:["Están en asientos opuestos","Están juntas","Una está a la izquierda","Están en la misma silla"],a:0,
+   exp:"“Frente a” = asiento directamente opuesto en el círculo."},
+  {q:"Mesa de 6, A–E y una silla vacía: A a la izquierda de B; D frente a C; E a la derecha de C. ¿Junto a quiénes queda la silla vacía?",
+   opts:["Junto a D y E","Junto a A y B","Junto a C y D","Junto a B y C"],a:0,
+   exp:"Al acomodar todos, la silla vacía queda entre D y E."},
+  {q:"Para saber la izquierda y la derecha en una mesa circular, ¿desde dónde debemos mirar?",
+   opts:["Desde la persona sentada, mirando al centro","Desde arriba","Desde afuera de la mesa","Desde la puerta"],a:0,
+   exp:"Siempre desde la persona sentada mirando al centro."},
+  {q:"Ana > Beto, Carlos > Ana, Beto > Diana. ¿Quién es el más alto?",
+   opts:["Carlos","Ana","Beto","Diana"],a:0,
+   exp:"Carlos > Ana > Beto > Diana. El más alto es Carlos."},
+  {q:"Si “X es más lento que Y”, en la fila de velocidad (rápido→lento), ¿dónde va X respecto a Y?",
+   opts:["Después de Y","Antes de Y","En el mismo lugar","No se puede ubicar"],a:0,
+   exp:"Más lento = va después (más abajo) que Y."},
+];
+const QN=6;
+let pool=[],idx=0,score=0,streak=0,lives=3,answered=false;
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));const t=a[i];a[i]=a[j];a[j]=t;}return a;}
+function startQuizIntro(){
+  body.innerHTML=`
+    <div class="center">
+      <div class="big">🎯</div>
+      <h2>Quiz: ¡demuestra lo aprendido!</h2>
+      <p style="text-align:left;background:var(--bg1);border-radius:12px;padding:14px 18px;line-height:1.5">
+        • ${QN} preguntas de orden de información.<br>
+        • Tienes <b>3 vidas</b> ❤️❤️❤️.<br>
+        • Ganas puntos y <b>bonus por racha</b> 🔥.<br>
+        • Puedes repetirlo las veces que quieras.
+      </p>
+      <button class="btn" onclick="startQuiz()">▶ ¡Empezar!</button>
+    </div>`;
+}
+function startQuiz(){pool=shuffle(BANK.slice()).slice(0,QN);idx=0;score=0;streak=0;lives=3;renderQ();}
+function renderQ(){
+  answered=false;
+  const it=pool[idx];
+  const order=shuffle(it.opts.map((t,i)=>({t,correct:i===it.a})));
+  const hearts="❤️".repeat(lives)+"🤍".repeat(3-lives);
+  const pct=Math.round((idx/QN)*100);
+  body.innerHTML=`
+    <div class="hud">
+      <div class="chip"><b>${score}</b><span>Puntos</span></div>
+      <div class="chip"><b>${idx+1}/${QN}</b><span>Pregunta</span></div>
+      <div class="chip"><b>${streak}🔥</b><span>Racha</span></div>
+      <div class="chip"><b class="hearts">${hearts}</b><span>Vidas</span></div>
+    </div>
+    <div class="bar"><i style="width:${pct}%"></i></div>
+    <div class="qbox">${it.q}</div>
+    <div class="opts" id="opts"></div>
+    <div class="feedback" id="fb"></div>
+    <button class="btn hidden" id="next">Siguiente ▶</button>`;
+  const opts=document.getElementById('opts');
+  order.forEach(o=>{const b=document.createElement('button');b.className='opt';b.textContent=o.t;
+    b.onclick=()=>choose(b,o.correct,it.exp,order);opts.appendChild(b);});
+}
+function choose(btn,correct,exp,order){
+  if(answered)return;answered=true;
+  const opts=[].slice.call(document.querySelectorAll('.opt'));
+  opts.forEach((b,i)=>{b.disabled=true;if(order[i].correct)b.classList.add('correct');});
+  const fb=document.getElementById('fb');
+  if(correct){const bonus=streak>=3?15:(streak===2?10:0);streak++;score+=10+bonus;
+    fb.className='feedback ok show';
+    fb.innerHTML=`✅ <b>¡Correcto!</b> +${10+bonus} pts${bonus?' (bonus de racha 🔥)':''}<br>${exp}`;
+  }else{btn.classList.add('wrong');streak=0;lives--;
+    fb.className='feedback no show';fb.innerHTML=`❌ <b>Incorrecto.</b><br>${exp}`;}
+  const next=document.getElementById('next');next.classList.remove('hidden');
+  next.textContent=(idx+1>=QN||lives<=0)?"Ver resultado 🏁":"Siguiente ▶";
+  next.onclick=()=>{if(lives<=0)endQuiz(false);else if(idx+1>=QN)endQuiz(true);else{idx++;renderQ();}};
+}
+function endQuiz(finished){
+  const maxBase=QN*10;const ratio=score/maxBase;
+  let medal,color,emoji,msg;
+  if(!finished){medal="¡Sigue practicando!";color="var(--red)";emoji="💪";msg="Te quedaste sin vidas, ¡pero ya vas mejorando!";}
+  else if(ratio>=1.2){medal="🏆 ¡Maestro del Orden!";color="var(--green)";emoji="🏆";msg="¡Excelente! Dominas el orden de información.";}
+  else if(ratio>=0.8){medal="🥈 ¡Muy bien!";color="var(--blue)";emoji="🎉";msg="Buen trabajo, ya casi eres experto.";}
+  else{medal="🥉 ¡Buen intento!";color="var(--orange)";emoji="🙂";msg="Repasa la sección Aprende y vuelve a intentarlo.";}
+  body.innerHTML=`
+    <div class="center">
+      <div class="big">${emoji}</div>
+      <h2>Resultado final</h2>
+      <div class="scoreline">${score} puntos</div>
+      <div class="medal" style="background:${color}">${medal}</div>
+      <p>${msg}</p>
+      <p>Vidas: <span class="hearts">${"❤️".repeat(Math.max(lives,0))}${"🤍".repeat(3-Math.max(lives,0))}</span></p>
+      <button class="btn" onclick="startQuiz()">🔄 Jugar otra vez</button>
+      <button class="btn grey" onclick="switchTab('aprende')">📘 Volver a Aprende</button>
+    </div>`;
+}
+
+renderAprende();
+</script>
+</body>
+</html>
